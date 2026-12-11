@@ -46,6 +46,20 @@ class BusinessDayReportExportService {
       ['Units', '${report.totalUnits}'],
       ['Facilities', '${report.facilitySummaries.length}'],
       const [''],
+      const ['Payment Type', 'Transactions', 'Amount'],
+      [
+        'Cash',
+        '${report.cashTotals.count}',
+        _currency(report.cashTotals.amount),
+      ],
+      ['QR', '${report.qrTotals.count}', _currency(report.qrTotals.amount)],
+      if (report.unspecifiedTotals.count > 0)
+        [
+          '—',
+          '${report.unspecifiedTotals.count}',
+          _currency(report.unspecifiedTotals.amount),
+        ],
+      const [''],
       const [
         'Facility',
         'Ticket Label Range',

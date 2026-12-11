@@ -1,3 +1,29 @@
+/// How a transaction was paid, from `transactions.payment_method`.
+enum PaymentMethod {
+  cash('Cash'),
+  qr('QR');
+
+  const PaymentMethod(this.label);
+
+  final String label;
+
+  /// Label shown when the payment method is missing or unrecognised.
+  static const String unknownLabel = '—';
+
+  /// Maps the raw Supabase value: `cash` → [cash], `cashless_manual` → [qr],
+  /// anything else (or null) → null.
+  static PaymentMethod? fromRaw(dynamic value) {
+    switch (value?.toString().trim().toLowerCase()) {
+      case 'cash':
+        return PaymentMethod.cash;
+      case 'cashless_manual':
+        return PaymentMethod.qr;
+      default:
+        return null;
+    }
+  }
+}
+
 class AdminTransaction {
   const AdminTransaction({
     required this.localTransactionId,
@@ -23,6 +49,7 @@ class AdminTransaction {
     this.printAttempts = 0,
     this.sourceMode,
     this.errorMessage,
+    this.paymentMethod,
   });
 
   final String? remoteId;
@@ -48,6 +75,10 @@ class AdminTransaction {
   final int printAttempts;
   final String? sourceMode;
   final String? errorMessage;
+  final PaymentMethod? paymentMethod;
+
+  String get paymentMethodLabel =>
+      paymentMethod?.label ?? PaymentMethod.unknownLabel;
 
   DateTime get effectiveTimestamp => completedAt ?? createdAt;
 
@@ -111,6 +142,7 @@ class AdminTransaction {
       printAttempts: _asInt(json['print_attempts']) ?? 0,
       sourceMode: json['source_mode']?.toString(),
       errorMessage: json['error_message']?.toString(),
+      paymentMethod: PaymentMethod.fromRaw(json['payment_method']),
     );
   }
 

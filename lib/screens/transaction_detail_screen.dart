@@ -84,6 +84,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    _buildHeaderChip(transaction.paymentMethodLabel),
                     _buildHeaderChip(transaction.paymentStatus),
                     _buildHeaderChip(transaction.syncStatus),
                   ],
@@ -107,6 +108,10 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
               _buildDetailRow(
                 'Amount Paid',
                 'P${NumberFormat('#,##0.00').format(transaction.amountPaid)}',
+              ),
+              _buildDetailRow(
+                'Payment Method',
+                transaction.paymentMethodLabel,
               ),
               _buildDetailRow('Units', '${transaction.totalUnits}'),
               _buildDetailRow('Ticket Range', _formatTicketRange(transaction)),

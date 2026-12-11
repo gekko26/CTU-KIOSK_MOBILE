@@ -13,6 +13,9 @@ class BusinessDayReport {
     required this.totalUnits,
     required this.facilitySummaries,
     required this.generatedAt,
+    this.cashTotals = const PaymentTypeTotals.zero(),
+    this.qrTotals = const PaymentTypeTotals.zero(),
+    this.unspecifiedTotals = const PaymentTypeTotals.zero(),
   });
 
   final DateTime businessDate;
@@ -23,6 +26,11 @@ class BusinessDayReport {
   final int totalUnits;
   final List<FacilityBusinessSummary> facilitySummaries;
   final DateTime generatedAt;
+  final PaymentTypeTotals cashTotals;
+  final PaymentTypeTotals qrTotals;
+
+  /// Transactions whose payment_method is missing or unrecognised.
+  final PaymentTypeTotals unspecifiedTotals;
 
   bool get isEmpty => totalTransactions == 0;
 
@@ -96,10 +104,21 @@ class BusinessDayReport {
 
     var totalSales = 0.0;
     var totalUnits = 0;
+    var cashTotals = const PaymentTypeTotals.zero();
+    var qrTotals = const PaymentTypeTotals.zero();
+    var unspecifiedTotals = const PaymentTypeTotals.zero();
 
     for (final transaction in transactions) {
       totalSales += transaction.amountDue;
       totalUnits += transaction.totalUnits;
+      switch (transaction.paymentMethod) {
+        case PaymentMethod.cash:
+          cashTotals = cashTotals.add(transaction.amountDue);
+        case PaymentMethod.qr:
+          qrTotals = qrTotals.add(transaction.amountDue);
+        case null:
+          unspecifiedTotals = unspecifiedTotals.add(transaction.amountDue);
+      }
     }
 
     return BusinessDayReport(
@@ -111,8 +130,24 @@ class BusinessDayReport {
       totalUnits: totalUnits,
       facilitySummaries: facilitySummaries,
       generatedAt: DateTime.now(),
+      cashTotals: cashTotals,
+      qrTotals: qrTotals,
+      unspecifiedTotals: unspecifiedTotals,
     );
   }
+}
+
+/// Count and summed amount (amount_due) for one payment type.
+class PaymentTypeTotals {
+  const PaymentTypeTotals({required this.count, required this.amount});
+
+  const PaymentTypeTotals.zero() : count = 0, amount = 0;
+
+  final int count;
+  final double amount;
+
+  PaymentTypeTotals add(double value) =>
+      PaymentTypeTotals(count: count + 1, amount: amount + value);
 }
 
 class FacilityBusinessSummary {

@@ -6,6 +6,9 @@ import '../utils/taipei_time.dart';
 import '../widgets/sync_status_widget.dart';
 import 'transaction_detail_screen.dart';
 
+/// Payment-type filter for the transaction list.
+enum _PaymentFilter { all, cash, qr }
+
 class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
 
@@ -23,6 +26,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   int _selectedMonth = DateTime.now().month;
   int _selectedYear = DateTime.now().year;
   String _searchQuery = '';
+  _PaymentFilter _paymentFilter = _PaymentFilter.all;
   int _currentPage = 0;
   static const int _pageSize = 50;
 
@@ -82,12 +86,27 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   List<AdminTransaction> get _filteredTransactions {
-    if (_searchQuery.trim().isEmpty) {
+    if (_searchQuery.trim().isEmpty && _paymentFilter == _PaymentFilter.all) {
       return _transactions;
     }
     return _transactions
-        .where((transaction) => transaction.matchesQuery(_searchQuery))
+        .where(
+          (transaction) =>
+              _matchesPaymentFilter(transaction) &&
+              transaction.matchesQuery(_searchQuery),
+        )
         .toList(growable: false);
+  }
+
+  bool _matchesPaymentFilter(AdminTransaction transaction) {
+    switch (_paymentFilter) {
+      case _PaymentFilter.all:
+        return true;
+      case _PaymentFilter.cash:
+        return transaction.paymentMethod == PaymentMethod.cash;
+      case _PaymentFilter.qr:
+        return transaction.paymentMethod == PaymentMethod.qr;
+    }
   }
 
   List<AdminTransaction> get _paginatedTransactions {
@@ -222,6 +241,24 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               },
             ),
           ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SegmentedButton<_PaymentFilter>(
+              segments: const [
+                ButtonSegment(value: _PaymentFilter.all, label: Text('All')),
+                ButtonSegment(value: _PaymentFilter.cash, label: Text('Cash')),
+                ButtonSegment(value: _PaymentFilter.qr, label: Text('QR')),
+              ],
+              selected: {_paymentFilter},
+              onSelectionChanged: (selection) {
+                setState(() {
+                  _paymentFilter = selection.first;
+                  _currentPage = 0;
+                });
+              },
+            ),
+          ),
           if (_selectedPeriod == 0) ...[
             const SizedBox(height: 10),
             _buildDayPicker(),
@@ -302,7 +339,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: TextField(
         controller: _searchController,
-        onChanged: (value) => setState(() => _searchQuery = value),
+        onChanged: (value) => setState(() {
+          _searchQuery = value;
+          _currentPage = 0;
+        }),
         decoration: InputDecoration(
           hintText:
               'Search by ticket label, session ID, facility, or transaction ID',
@@ -312,7 +352,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               : IconButton(
                   onPressed: () {
                     _searchController.clear();
-                    setState(() => _searchQuery = '');
+                    setState(() {
+                      _searchQuery = '';
+                      _currentPage = 0;
+                    });
                   },
                   icon: const Icon(Icons.clear),
                 ),
@@ -398,6 +441,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               DataColumn(label: Text('Facility')),
               DataColumn(label: Text('Session')),
               DataColumn(label: Text('Amount')),
+              DataColumn(label: Text('Payment')),
               DataColumn(label: Text('Units')),
               DataColumn(label: Text('Pmt Status')),
               DataColumn(label: Text('Sync Status')),
@@ -440,6 +484,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
+                  DataCell(_buildPaymentMethodBadge(transaction)),
                   DataCell(
                     Text(
                       '${transaction.totalUnits}',
@@ -462,6 +507,34 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               );
             }).toList(),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPaymentMethodBadge(AdminTransaction transaction) {
+    final Color color;
+    switch (transaction.paymentMethod) {
+      case PaymentMethod.cash:
+        color = Colors.green.shade700;
+      case PaymentMethod.qr:
+        color = Colors.blue.shade700;
+      case null:
+        color = Colors.grey.shade600;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        transaction.paymentMethodLabel,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: color,
         ),
       ),
     );
@@ -511,9 +584,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              _searchQuery.isEmpty
+              _searchQuery.isEmpty && _paymentFilter == _PaymentFilter.all
                   ? 'No transactions available'
-                  : 'No transactions match that search',
+                  : 'No transactions match these filters',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -522,7 +595,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              _searchQuery.isEmpty
+              _searchQuery.isEmpty && _paymentFilter == _PaymentFilter.all
                   ? 'Try another reporting period or refresh the Supabase data.'
                   : 'Search with a ticket label, session ID, facility, or transaction ID.',
               textAlign: TextAlign.center,

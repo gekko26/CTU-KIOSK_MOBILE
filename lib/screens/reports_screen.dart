@@ -227,6 +227,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         else ...[
                           _buildTopSummaryCard(),
                           const SizedBox(height: 16),
+                          _buildPaymentTypeCard(),
+                          const SizedBox(height: 16),
                           ..._report.facilitySummaries.map(_buildFacilityCard),
                         ],
                       ],
@@ -374,6 +376,73 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
               _buildSummaryChip('Units', '${_report.totalUnits}'),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentTypeCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'By Payment Type',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade900,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _buildPaymentTypeRow('Cash', _report.cashTotals),
+          _buildPaymentTypeRow('QR', _report.qrTotals),
+          if (_report.unspecifiedTotals.count > 0)
+            _buildPaymentTypeRow('—', _report.unspecifiedTotals),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentTypeRow(String label, PaymentTypeTotals totals) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          Text(
+            '${totals.count} transaction${totals.count == 1 ? '' : 's'}',
+            style: TextStyle(
+              color: Colors.grey.shade700,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Text(
+            'P${NumberFormat('#,##0.00').format(totals.amount)}',
+            style: TextStyle(
+              color: Colors.grey.shade900,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
