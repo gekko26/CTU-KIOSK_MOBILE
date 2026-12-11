@@ -35,6 +35,8 @@ void main() {
           ),
         ],
         generatedAt: DateTime(2026, 3, 30, 10, 30),
+        cashTotals: const PaymentTypeTotals(count: 1, amount: 834.5),
+        qrTotals: const PaymentTypeTotals(count: 1, amount: 400),
       );
 
       final file = await service.saveExcelReport(report);
@@ -71,14 +73,21 @@ void main() {
       );
       expect(sharedStringsXml, contains('CTU Kiosk Business Day Summary'));
       expect(sharedStringsXml, contains('Ocean View (OV)'));
+      expect(sharedStringsXml, contains('Payment Type'));
+      expect(sharedStringsXml, contains('P834.50'));
+      // No "—" row when every transaction has a payment method.
+      expect(sharedStringsXml, isNot(contains('—')));
 
       final summarySheetFile = archive.findFile('xl/worksheets/sheet1.xml');
       expect(summarySheetFile, isNotNull);
       final summarySheetXml = utf8.decode(
         summarySheetFile!.content as List<int>,
       );
-      expect(summarySheetXml, contains('<dimension ref="A1:G11"'));
+      expect(summarySheetXml, contains('<dimension ref="A1:G15"'));
       expect(summarySheetXml, contains('<c r="B6"><v>2</v></c>'));
+      // Cash and QR transaction counts.
+      expect(summarySheetXml, contains('<c r="B11"><v>1</v></c>'));
+      expect(summarySheetXml, contains('<c r="B12"><v>1</v></c>'));
 
       final breakdownSheetFile = archive.findFile('xl/worksheets/sheet2.xml');
       expect(breakdownSheetFile, isNotNull);
